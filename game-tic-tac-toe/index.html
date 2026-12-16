@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic-Tac-Toe vs Copilot</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span>Tic-Tac-Toe</span>
+        </div>
+        <button class="icon-button" id="resetButton" type="button" aria-label="Restart game">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8.1 8.1 0 1 1-2.3-5.7L20 7.6M20 3v4.6h-4.6" />
+          </svg>
+        </button>
+      </header>
+
+      <section class="game" aria-label="Tic-tac-toe game">
+        <p class="server-hint">Start a lightweight Python server to play: <code>python3 -m http.server 4173</code></p>
+        <div class="status" id="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">Your turn</span>
+        </div>
+
+        <div class="scoreboard" aria-label="Scoreboard">
+          <div class="player player-you">
+            <div class="avatar avatar-you">Y</div>
+            <div class="player-info">
+              <span class="player-name">You</span>
+              <strong id="playerScore">0</strong>
+            </div>
+            <span class="piece">X</span>
+          </div>
+
+          <div class="draws">
+            <span>Draws</span>
+            <strong id="drawScore">0</strong>
+          </div>
+
+          <div class="player player-copilot">
+            <span class="piece">O</span>
+            <div class="player-info">
+              <span class="player-name">Copilot</span>
+              <strong id="copilotScore">0</strong>
+            </div>
+            <div class="avatar avatar-copilot" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board" id="board" role="grid" aria-label="Game board">
+          <button class="cell" type="button" role="gridcell" data-index="0" aria-label="Top left"></button>
+          <button class="cell" type="button" role="gridcell" data-index="1" aria-label="Top center"></button>
+          <button class="cell" type="button" role="gridcell" data-index="2" aria-label="Top right"></button>
+          <button class="cell" type="button" role="gridcell" data-index="3" aria-label="Middle left"></button>
+          <button class="cell" type="button" role="gridcell" data-index="4" aria-label="Middle center"></button>
+          <button class="cell" type="button" role="gridcell" data-index="5" aria-label="Middle right"></button>
+          <button class="cell" type="button" role="gridcell" data-index="6" aria-label="Bottom left"></button>
+          <button class="cell" type="button" role="gridcell" data-index="7" aria-label="Bottom center"></button>
+          <button class="cell" type="button" role="gridcell" data-index="8" aria-label="Bottom right"></button>
+        </div>
+
+        <button class="new-round" id="newRoundButton" type="button">New round</button>
+      </section>
+    </main>
+    <script src="./script.js"></script>
+  </body>
+</html>
