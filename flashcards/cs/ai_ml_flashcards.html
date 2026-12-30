@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI & ML Fundamentals — Interactive Flashcards</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 3D Perspective & Flip Animation Styles */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle custom scrollbar for overflowing card content on small screens */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(148, 163, 184, 0.5);
+    }
+
+    /* Toast fade-in animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 8px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-animate {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Main Container -->
+  <div class="w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-1 flex flex-col">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4Z"/>
+              <path d="M9 14h6"/>
+              <path d="M9 18h4"/>
+            </svg>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">AI &amp; ML Fundamentals</h1>
+        </div>
+        <p class="text-sm text-zinc-400">Interactive study deck &middot; 10 core concepts</p>
+      </div>
+
+      <!-- Top View & Deck Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          id="toggleViewBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition active:scale-[0.98]"
+        >
+          <svg id="viewIconList" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          <svg id="viewIconCards" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="14" x="3" y="5" rx="2"/>
+            <path d="M3 10h18"/>
+          </svg>
+          <span id="toggleViewLabel">View All (10)</span>
+        </button>
+
+        <button
+          id="shuffleBtn"
+          type="button"
+          title="Shuffle deck"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition active:scale-[0.98]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/>
+            <path d="m18 2 4 4-4 4"/>
+            <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/>
+            <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/>
+            <path d="m18 14 4 4-4 4"/>
+          </svg>
+          <span>Shuffle</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Progress & Stats Bar -->
+    <section class="mb-6 bg-zinc-900/70 border border-zinc-800/80 rounded-2xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm mb-2.5">
+        <div class="flex items-center gap-3">
+          <span id="cardCounter" class="font-semibold text-white">Card 1 / 10</span>
+          <span class="text-zinc-600">&bull;</span>
+          <span id="masteredCounter" class="text-emerald-400 font-medium">Mastered: 0 / 10</span>
+        </div>
+        <span id="reviewCounter" class="text-amber-400/90 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
+          Review: 10 remaining
+        </span>
+      </div>
+      <!-- Progress Bar -->
+      <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+        <div
+          id="progressBar"
+          class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-300"
+          style="width: 10%"
+        ></div>
+      </div>
+    </section>
+
+    <!-- STUDY VIEW (3D Flashcard) -->
+    <main id="studyView" class="flex-1 flex flex-col">
+      <!-- 3D Card Container -->
+      <div class="perspective-1200 w-full flex-1 min-h-[340px] sm:min-h-[360px] mb-5">
+        <div
+          id="flashcardInner"
+          role="button"
+          tabindex="0"
+          aria-label="Flashcard. Click or press Space to flip."
+          class="flashcard-inner w-full h-full min-h-[340px] sm:min-h-[360px] cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-2xl"
+        >
+          <!-- FRONT FACE (Question) -->
+          <div class="flashcard-face bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/40 transition-colors">
+            <div class="flex items-start justify-between gap-3">
+              <span
+                id="frontTopic"
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25"
+              >
+                Topic
+              </span>
+              <span id="frontStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">
+                To Review
+              </span>
+            </div>
+
+            <div class="my-auto py-5 overflow-y-auto custom-scroll max-h-[220px]">
+              <p class="text-xs uppercase tracking-wider font-semibold text-zinc-500 mb-2">Question</p>
+              <h2 id="frontQuestion" class="text-base sm:text-xl leading-relaxed font-medium text-zinc-100">
+                Loading question...
+              </h2>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-zinc-800/80 text-xs text-zinc-500">
+              <span class="inline-flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+                </svg>
+                Click card or press <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300 font-mono text-[11px]">Space</kbd> to reveal answer
+              </span>
+              <span id="frontNumber" class="font-mono text-zinc-500">#01</span>
+            </div>
+          </div>
+
+          <!-- BACK FACE (Answer + Explanation) -->
+          <div class="flashcard-face flashcard-back bg-gradient-to-br from-zinc-900 via-zinc-900 to-indigo-950/40 border border-indigo-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-indigo-950/20">
+            <div class="flex items-start justify-between gap-3">
+              <span
+                id="backTopic"
+                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
+              >
+                Topic
+              </span>
+              <span id="backStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">
+                To Review
+              </span>
+            </div>
+
+            <div class="my-auto py-4 overflow-y-auto custom-scroll max-h-[225px] space-y-4">
+              <div>
+                <p class="text-xs uppercase tracking-wider font-semibold text-emerald-400 mb-1.5">Answer</p>
+                <p id="backAnswer" class="text-base sm:text-lg leading-relaxed font-semibold text-white">
+                  Loading answer...
+                </p>
+              </div>
+              <div class="pt-3 border-t border-zinc-800/80">
+                <p class="text-xs uppercase tracking-wider font-semibold text-indigo-300 mb-1.5">Why it matters</p>
+                <p id="backExplanation" class="text-sm leading-relaxed text-zinc-300">
+                  Loading explanation...
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-zinc-800/80 text-xs text-zinc-500">
+              <span class="inline-flex items-center gap-1.5">
+                Click or press <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300 font-mono text-[11px]">Space</kbd> to flip back
+              </span>
+              <span id="backNumber" class="font-mono text-zinc-500">#01</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation & Mastery Action Controls -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <!-- Prev / Next -->
+        <div class="flex items-center gap-2.5">
+          <button
+            id="prevBtn"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition active:scale-[0.98]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Previous
+          </button>
+
+          <button
+            id="nextBtn"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition active:scale-[0.98]"
+          >
+            Next
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Flip + Mastered Toggle -->
+        <div class="flex items-center gap-2.5">
+          <button
+            id="flipBtn"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition active:scale-[0.98] shadow-lg shadow-indigo-950/50"
+          >
+            Flip Card
+          </button>
+
+          <button
+            id="masterBtn"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 transition active:scale-[0.98]"
+          >
+            <svg id="masterIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span id="masterBtnLabel">Mark as Mastered</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts Hint -->
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">
+        <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 font-mono">Space</kbd> Flip card</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 font-mono">&larr;</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 font-mono">&rarr;</kbd> Navigate</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 font-mono">M</kbd> Toggle mastered</span>
+      </div>
+    </main>
+
+    <!-- QUICK REFERENCE LIST VIEW (Hidden by default) -->
+    <section id="listView" class="hidden flex-1 space-y-4">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-base font-semibold text-zinc-200">Quick Reference — All 10 Cards</h2>
+        <button
+          id="resetMasteryBtn"
+          type="button"
+          class="text-xs font-medium text-zinc-400 hover:text-zinc-200 underline underline-offset-4 transition"
+        >
+          Reset mastered progress
+        </button>
+      </div>
+      <div id="listContainer" class="grid grid-cols-1 gap-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-4 border-t border-zinc-900 text-center text-xs text-zinc-600">
+      Progress is saved locally in your browser.
+    </footer>
+  </div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-sm font-medium shadow-xl"
+  ></div>
+
+  <script>
+    // Flashcard dataset (all 10 AI & ML Fundamentals questions)
+    const INITIAL_CARDS = [
+      {
+        id: 1,
+        topic: "Rule-Based Systems vs. Learning",
+        question:
+          'A delivery company uses a rule-based AI system to sort customer emails. One explicit rule sends any email containing the word "lost" to the claims team. Staff repeatedly move "My package never arrived" emails from general support to claims, yet the system keeps routing new ones incorrectly. Why?',
+        answer:
+          "Staff moved the emails manually without updating the explicit rules the system follows.",
+        explanation:
+          "Rule-based systems do not automatically adapt from feedback; they strictly execute their programmed conditions until a human modifies the rules.",
+      },
+      {
+        id: 2,
+        topic: "Supervised Training Data Alignment (Input → Label)",
+        question:
+          "A repair shop is training a machine learning model to automatically route incoming tickets as soon as a customer sends their first message. Because past tickets were sometimes routed to the wrong team initially, supervisors reviewed each case and recorded the correct team. Which (Input → Target Label) pairs should the shop use for training?",
+        answer:
+          "Each customer's opening message → the team the supervisor identified as correct.",
+        explanation:
+          "Training data must match what is available at prediction time (the opening message) paired with verified ground-truth labels (the supervisor's pick).",
+      },
+      {
+        id: 3,
+        topic: "Feature Weights in Scoring Models",
+        question:
+          'A building manager uses a machine learning scoring model to rank the urgency of repair requests. It adds learned points for the word "leak" and for an exclamation mark (!). In the message "The sink has a leak!", both clues appear exactly once. How can the manager determine which clue contributed more points to the urgency score?',
+        answer:
+          "Compare the learned point values (feature weights) the model assigned to each clue.",
+        explanation:
+          "Because both appear once in the message, only inspecting the model's learned weights tells you how much each individual feature contributes to the score.",
+      },
+      {
+        id: 4,
+        topic: "What Constitutes Model Training",
+        question:
+          "A bookstore uses a machine learning model to route incoming emails to the right department. Staff correct mistakes during the day, and a nightly job compares those corrections against the model's predictions. Which action proves the nightly job actually trained (updated) the model?",
+        answer:
+          "It adjusted the internal numerical parameters (weights) the model uses to make future predictions.",
+        explanation:
+          "Training occurs only when an optimization step updates the model's internal parameters based on error feedback.",
+      },
+      {
+        id: 5,
+        topic: "Neural Network Architecture vs. Training Setup",
+        question:
+          "Two wildlife teams use neural networks with the same number of layers and neurons per layer to identify animals in photos. Which finding shows a difference in the structural architecture (how the neurons are wired together) rather than the data or training setup?",
+        answer:
+          "One network uses fewer connections (links) between neurons in consecutive layers (e.g., local or sparse wiring instead of fully connected layers).",
+        explanation:
+          "Connectivity pattern defines the network's architecture; datasets, initialization, and epochs only change how a given architecture is trained.",
+      },
+      {
+        id: 6,
+        topic: "Feature Bottlenecks & Representation Learning",
+        question:
+          'A subscription app uses machine learning to detect cancellation requests, but the model only receives two binary keyword features: whether "cancel" appears and whether "renew" appears. It misses "Please stop charging me." How can the team recognize new wording without manually maintaining phrase lists?',
+        answer:
+          "Train a deep learning model directly on full message text paired with category labels.",
+        explanation:
+          "Passing full text lets a deep learning model learn semantic meaning and paraphrases automatically; adding data or model complexity cannot recover wording stripped out before input.",
+      },
+      {
+        id: 7,
+        topic: "Generative AI vs. Retrieval / Templating",
+        question:
+          "A museum is testing an AI chatbot. A visitor asks how two paintings are related, and the chatbot returns a fluent comparison. Which observation confirms the AI generated the wording rather than selecting or assembling pre-written text?",
+        answer:
+          "It repeatedly predicted the next word or token (autoregressive generation) as the explanation took shape.",
+        explanation:
+          "Generative language models compose new text sequentially by predicting one token at a time conditioned on the context.",
+      },
+      {
+        id: 8,
+        topic: "Verifying Prompt / Context Injection",
+        question:
+          'Two gym members ask the same AI chatbot, "Can I bring a guest?" Each receives the correct answer for their specific membership tier. How can the developer verify whether the application actually passed each member\'s plan to the AI model?',
+        answer:
+          "Inspect the full request payload (system prompt, injected context, and user message) the app sent to the model.",
+        explanation:
+          "Checking the full outgoing payload is the only way to confirm what backend context the model actually received alongside the user's identical question.",
+      },
+      {
+        id: 9,
+        topic: "Agentic Tool-Calling Loops",
+        question:
+          "A customer asks an AI assistant to book any morning appointment. The app lets a language model call a calendar tool to check availability and book a slot. When the first slot is taken, the calendar tool returns alternative open times, but the app stops there. What change lets the model complete the booking?",
+        answer:
+          "Feed the calendar tool's returned alternatives back into the model so it can make a follow-up booking decision.",
+        explanation:
+          "Agentic workflows require looping tool outputs back into the model's context so it can reason over real-time results and issue the next action.",
+      },
+      {
+        id: 10,
+        topic: "System of Record vs. Model Output",
+        question:
+          'A railway\'s AI assistant can send messages and trigger refunds through a payment service. After a cancellation, a passenger approves a refund, and the assistant replies, "Refund issued." Which evidence actually confirms the refund succeeded?',
+        answer:
+          "The payment service (system of record) logged a completed refund transaction for that booking.",
+        explanation:
+          "An LLM's text confirmation can be premature or hallucinated; only the external payment service record proves the transaction executed.",
+      },
+    ];
+
+    const STORAGE_KEY = "ai_ml_flashcards_mastered_v1";
+
+    // Application state
+    let deck = [...INITIAL_CARDS];
+    let currentIndex = 0;
+    let isFlipped = false;
+    let isListView = false;
+    let masteredIds = new Set();
+    let toastTimer = null;
+
+    // Safely load persisted mastered IDs from localStorage
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          masteredIds = new Set(parsed);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not read mastered state from localStorage:", err);
+    }
+
+    function saveMasteredState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...masteredIds]));
+      } catch (err) {
+        console.warn("Could not save mastered state to localStorage:", err);
+      }
+    }
+
+    // DOM Elements
+    const flashcardInner = document.getElementById("flashcardInner");
+    const frontTopic = document.getElementById("frontTopic");
+    const backTopic = document.getElementById("backTopic");
+    const frontQuestion = document.getElementById("frontQuestion");
+    const backAnswer = document.getElementById("backAnswer");
+    const backExplanation = document.getElementById("backExplanation");
+    const frontNumber = document.getElementById("frontNumber");
+    const backNumber = document.getElementById("backNumber");
+    const frontStatusBadge = document.getElementById("frontStatusBadge");
+    const backStatusBadge = document.getElementById("backStatusBadge");
+
+    const cardCounter = document.getElementById("cardCounter");
+    const masteredCounter = document.getElementById("masteredCounter");
+    const reviewCounter = document.getElementById("reviewCounter");
+    const progressBar = document.getElementById("progressBar");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const flipBtn = document.getElementById("flipBtn");
+    const masterBtn = document.getElementById("masterBtn");
+    const masterBtnLabel = document.getElementById("masterBtnLabel");
+    const masterIcon = document.getElementById("masterIcon");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+
+    const toggleViewBtn = document.getElementById("toggleViewBtn");
+    const toggleViewLabel = document.getElementById("toggleViewLabel");
+    const viewIconList = document.getElementById("viewIconList");
+    const viewIconCards = document.getElementById("viewIconCards");
+    const studyView = document.getElementById("studyView");
+    const listView = document.getElementById("listView");
+    const listContainer = document.getElementById("listContainer");
+    const resetMasteryBtn = document.getElementById("resetMasteryBtn");
+    const toast = document.getElementById("toast");
+
+    // Show non-intrusive toast message
+    function showToast(message) {
+      if (toastTimer) clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.remove("hidden", "toast-animate");
+      void toast.offsetWidth; // trigger reflow for animation restart
+      toast.classList.add("toast-animate");
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2000);
+    }
+
+    // Update top counters & progress bar
+    function updateStats() {
+      const total = deck.length;
+      const masteredCount = masteredIds.size;
+      const reviewCount = total - masteredCount;
+
+      cardCounter.textContent = `Card ${currentIndex + 1} / ${total}`;
+      masteredCounter.textContent = `Mastered: ${masteredCount} / ${total}`;
+      reviewCounter.textContent =
+        reviewCount === 0 ? "All mastered!" : `Review: ${reviewCount} remaining`;
+
+      if (reviewCount === 0) {
+        reviewCounter.className =
+          "text-emerald-300 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30";
+      } else {
+        reviewCounter.className =
+          "text-amber-400/90 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20";
+      }
+
+      const pct = ((currentIndex + 1) / total) * 100;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    // Render active card face content & mastered styling
+    function renderCurrentCard() {
+      const card = deck[currentIndex];
+      const isMastered = masteredIds.has(card.id);
+      const formattedNum = `#${String(card.id).padStart(2, "0")}`;
+
+      frontTopic.textContent = card.topic;
+      backTopic.textContent = card.topic;
+      frontQuestion.textContent = card.question;
+      backAnswer.textContent = card.answer;
+      backExplanation.textContent = card.explanation;
+      frontNumber.textContent = formattedNum;
+      backNumber.textContent = formattedNum;
+
+      // Update badges on both faces
+      const badgeClass = isMastered
+        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-800 text-zinc-400 border border-zinc-700";
+
+      const badgeText = isMastered ? "Mastered" : "To Review";
+      frontStatusBadge.className = badgeClass;
+      frontStatusBadge.textContent = badgeText;
+      backStatusBadge.className = badgeClass;
+      backStatusBadge.textContent = badgeText;
+
+      // Update Mastered action button
+      if (isMastered) {
+        masterBtn.className =
+          "flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition active:scale-[0.98]";
+        masterIcon.setAttribute("class", "w-4 h-4 text-emerald-400");
+        masterBtnLabel.textContent = "Mastered";
+      } else {
+        masterBtn.className =
+          "flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 transition active:scale-[0.98]";
+        masterIcon.setAttribute("class", "w-4 h-4 text-zinc-400");
+        masterBtnLabel.textContent = "Mark as Mastered";
+      }
+
+      updateStats();
+    }
+
+    // Flip card between Front and Back
+    function toggleFlip() {
+      isFlipped = !isFlipped;
+      flashcardInner.classList.toggle("is-flipped", isFlipped);
+    }
+
+    // Navigate safely with wrap-around
+    function goToCard(newIndex) {
+      if (newIndex < 0) {
+        currentIndex = deck.length - 1;
+      } else if (newIndex >= deck.length) {
+        currentIndex = 0;
+      } else {
+        currentIndex = newIndex;
+      }
+
+      // Reset flip state when moving to a new card
+      if (isFlipped) {
+        isFlipped = false;
+        flashcardInner.classList.remove("is-flipped");
+      }
+
+      renderCurrentCard();
+    }
+
+    // Toggle Mastered status for current card (or specific cardId from list view)
+    function toggleMastered(cardId = deck[currentIndex].id) {
+      if (masteredIds.has(cardId)) {
+        masteredIds.delete(cardId);
+      } else {
+        masteredIds.add(cardId);
+      }
+      saveMasteredState();
+      renderCurrentCard();
+      if (isListView) {
+        renderListView();
+      }
+    }
+
+    // Fisher-Yates shuffle
+    function shuffleDeck() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      currentIndex = 0;
+      isFlipped = false;
+      flashcardInner.classList.remove("is-flipped");
+      renderCurrentCard();
+      if (isListView) {
+        renderListView();
+      }
+      showToast("Deck shuffled");
+    }
+
+    // Render all 10 cards in the Quick Reference List view
+    function renderListView() {
+      listContainer.innerHTML = "";
+      deck.forEach((card, idx) => {
+        const isMastered = masteredIds.has(card.id);
+        const item = document.createElement("article");
+        item.className =
+          "bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3 hover:border-zinc-700 transition";
+
+        item.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs text-zinc-500">#${String(card.id).padStart(2, "0")}</span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                ${card.topic}
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-study-idx="${idx}"
+                class="text-xs font-medium px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition"
+              >
+                Study
+              </button>
+              <button
+                type="button"
+                data-toggle-id="${card.id}"
+                class="text-xs font-medium px-2.5 py-1 rounded-lg border transition ${
+                  isMastered
+                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25"
+                    : "bg-zinc-800/80 border-zinc-700 text-zinc-400 hover:text-zinc-200"
+                }"
+              >
+                ${isMastered ? "Mastered ✓" : "Mark Mastered"}
+              </button>
+            </div>
+          </div>
+          <p class="text-sm font-medium text-zinc-100 leading-relaxed">${card.question}</p>
+          <div class="pt-3 border-t border-zinc-800/80 space-y-1.5">
+            <p class="text-sm font-semibold text-emerald-400">${card.answer}</p>
+            <p class="text-xs text-zinc-400 leading-relaxed">${card.explanation}</p>
+          </div>
+        `;
+
+        listContainer.appendChild(item);
+      });
+
+      // Attach listeners for list item actions
+      listContainer.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const id = Number(e.currentTarget.getAttribute("data-toggle-id"));
+          toggleMastered(id);
+        });
+      });
+
+      listContainer.querySelectorAll("[data-study-idx]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          const idx = Number(e.currentTarget.getAttribute("data-study-idx"));
+          currentIndex = idx;
+          setViewMode(false);
+          isFlipped = false;
+          flashcardInner.classList.remove("is-flipped");
+          renderCurrentCard();
+        });
+      });
+    }
+
+    // Switch between Study View and Quick Reference List View
+    function setViewMode(showList) {
+      isListView = showList;
+      if (isListView) {
+        studyView.classList.add("hidden");
+        listView.classList.remove("hidden");
+        viewIconList.classList.add("hidden");
+        viewIconCards.classList.remove("hidden");
+        toggleViewLabel.textContent = "Study Deck";
+        renderListView();
+      } else {
+        listView.classList.add("hidden");
+        studyView.classList.remove("hidden");
+        viewIconCards.classList.add("hidden");
+        viewIconList.classList.remove("hidden");
+        toggleViewLabel.textContent = "View All (10)";
+      }
+    }
+
+    // Event Listeners
+    flashcardInner.addEventListener("click", toggleFlip);
+    flipBtn.addEventListener("click", toggleFlip);
+    prevBtn.addEventListener("click", () => goToCard(currentIndex - 1));
+    nextBtn.addEventListener("click", () => goToCard(currentIndex + 1));
+    masterBtn.addEventListener("click", () => toggleMastered());
+    shuffleBtn.addEventListener("click", shuffleDeck);
+    toggleViewBtn.addEventListener("click", () => setViewMode(!isListView));
+
+    resetMasteryBtn.addEventListener("click", () => {
+      masteredIds.clear();
+      saveMasteredState();
+      renderCurrentCard();
+      renderListView();
+      showToast("Mastered progress reset");
+    });
+
+    // Keyboard shortcuts (Space, Left/Right arrows, M)
+    document.addEventListener("keydown", (e) => {
+      if (isListView) return;
+      const tag = e.target.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggleFlip();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToCard(currentIndex + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToCard(currentIndex - 1);
+      } else if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        toggleMastered();
+      }
+    });
+
+    // Initial render
+    renderCurrentCard();
+  </script>
+</body>
+</html>
